@@ -1,0 +1,3 @@
+# Latence d'inférence CPU (Mac M1), 10 images de test x 3 passes, après 1 passe de chauffe
+imgsz=320: médiane 19.5 ms | p95 19.9 ms
+imgsz=416: médiane 29.2 ms | p95 33.4 ms

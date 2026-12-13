@@ -1,0 +1,8 @@
+63 objets dans s3://mlflow-artifacts, ex :
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/weights/best.pt
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/BoxF1_curve.png
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/BoxPR_curve.png
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/confusion_matrix.png
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/labels.jpg
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/results.png
+  mlflow-artifacts/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/yolo_plots/val_batch0_pred.jpg

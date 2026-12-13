@@ -1,0 +1,15 @@
+$ dvc init
+Initialized DVC repository.
+$ dvc add data/tiny_coco
+outs:
+- md5: 0b1b46742dcb489bd65a2a6ef495f646.dir
+  size: 2198213
+  nfiles: 120
+  hash: md5
+  path: tiny_coco
+$ dvc remote add -d storage s3://mlops-dvc  (+ endpointurl, use_ssl, region)
+Setting 'storage' as a default remote.
+$ dvc push
+121 files pushed
+$ dvc status --cloud
+Cache and remote 'storage' are in sync.

@@ -1,0 +1,10 @@
+[34m[1mval: [0mFast image access ✅ (ping: 0.0±0.0 ms, read: 170.3±13.6 MB/s, size: 37.2 KB)
+[34m[1mval: [0mNew cache created: /Users/yasmine/Desktop/MLops/TP/TP4/mlflow-cv-yolo/data/tiny_coco/labels/test.cache
+                   all         10         47       0.71      0.638      0.691      0.432
+Successfully registered model 'yolo-tiny-person'.
+2026/12/13 13:46:18 INFO mlflow.store.model_registry.abstract_store: Waiting up to 300 seconds for model version to finish creation. Model name: yolo-tiny-person, version 1
+Created version '1' of model 'yolo-tiny-person'.
+<stdin>:18: FutureWarning: ``mlflow.tracking.client.MlflowClient.transition_model_version_stage`` is deprecated since 2.9.0. Model registry stages will be removed in a future major release. To learn more about the deprecation of model registry stages, see our migration guide here: https://mlflow.org/docs/latest/model-registry.html#migrating-from-stages
+# Candidat : yolov8n_e3_sz416_lr0.005_s1 00ba7a6b44b74c8186d37eee34fa0460
+# Métriques test : {'test_mAP50': 0.691, 'test_mAP50-95': 0.432, 'test_precision': 0.71, 'test_recall': 0.638}
+# Registry : yolo-tiny-person v1 -> stage=Staging, alias=staging, source=mlflow-artifacts:/1/00ba7a6b44b74c8186d37eee34fa0460/artifacts/weights
