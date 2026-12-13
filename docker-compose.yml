@@ -1,25 +1,32 @@
 services:
   mlflow:
-    image: ghcr.io/mlflow/mlflow:latest
+    build: ./docker/mlflow          # mlflow 2.22.4 + boto3 (artefacts sur MinIO)
+    image: mlflow-server:2.22.4
     container_name: mlflow
     working_dir: /mlflow
-    environment:
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: minio
-      AWS_SECRET_ACCESS_KEY: minio12345
+    env_file: mlflow.env            # endpoint et identifiants MinIO
+    # 1) crée le bucket des artefacts s'il n'existe pas, 2) lance le serveur.
+    #    Métadonnées (runs, params, métriques, registry) : SQLite.
+    #    Artefacts (plots, poids best.pt) : s3://mlflow-artifacts sur MinIO,
+    #    servis par le serveur (le client n'a pas besoin d'identifiants S3).
     command: >
+      sh -c "python -c \"import boto3,botocore; s3=boto3.client('s3', endpoint_url='http://minio:9000');
+      [s3.create_bucket(Bucket='mlflow-artifacts') for _ in [0] if 'mlflow-artifacts' not in [b['Name'] for b in s3.list_buckets()['Buckets']]]\" &&
       mlflow server --host 0.0.0.0 --port 5000
       --backend-store-uri sqlite:///mlflow.db
-      --artifacts-destination /mlflow/artifacts
+      --artifacts-destination s3://mlflow-artifacts"
     ports:
-      - "5000:5000"
+      # Port hôte configurable : sur macOS, le Récepteur AirPlay occupe déjà le 5000.
+      - "${MLFLOW_PORT:-5000}:5000"
     volumes:
       - mlflowdata:/mlflow
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
 
   minio:
-    image: minio/minio
+    image: pgsty/minio:latest        # minio/minio n'est plus publiée sur Docker Hub
     container_name: minio
     command: server /data --console-address ":9001"
     environment:
@@ -30,6 +37,11 @@ services:
       - "9001:9001"
     volumes:
       - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   mlflowdata: {}

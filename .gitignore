@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+# Sorties et téléchargements
+build/
+runs/
+*.pt
+mlruns/
+.DS_Store
