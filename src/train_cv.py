@@ -4,7 +4,12 @@ import argparse
 import mlflow
 import pandas as pd
 from pathlib import Path
-from ultralytics import YOLO
+from ultralytics import YOLO, settings as yolo_settings
+
+# Le callback MLflow intégré à Ultralytics ouvre/ferme son propre run et relogge
+# les paramètres (conflit "Changing param values is not allowed"). Le logging est
+# entièrement géré par ce script : on désactive le callback.
+yolo_settings.update({"mlflow": False})
 
 # ---- Import robuste de utils.set_global_seed (package OU fichier) ----
 def _load_set_global_seed():
@@ -32,7 +37,9 @@ def latest_run_dir(base="runs/detect"):
     return paths[-1] if paths else None
 
 def log_yolo_artifacts(run_dir: Path):
-    for f in ["results.png", "confusion_matrix.png", "PR_curve.png", "labels_correlogram.jpg"]:
+    # Noms selon la version d'Ultralytics (PR_curve.png est devenu BoxPR_curve.png)
+    for f in ["results.png", "confusion_matrix.png", "PR_curve.png", "BoxPR_curve.png",
+              "BoxF1_curve.png", "labels_correlogram.jpg", "labels.jpg", "val_batch0_pred.jpg"]:
         p = run_dir / f
         if p.exists():
             mlflow.log_artifact(str(p), artifact_path="yolo_plots")
@@ -45,6 +52,12 @@ def log_yolo_metrics(run_dir: Path):
     if not csv_path.exists():
         return
     df = pd.read_csv(csv_path)
+    df.columns = [c.strip() for c in df.columns]
+    # Courbes par epoch (visibles dans l'onglet "Model metrics" de MLflow)
+    for step, row in df.iterrows():
+        for col in ["metrics/mAP50(B)", "metrics/mAP50-95(B)", "train/box_loss", "val/box_loss"]:
+            if col in row:
+                mlflow.log_metric(col.replace("(B)", "").replace("metrics/", "epoch/"), float(row[col]), step=int(step))
     last = df.iloc[-1].to_dict()
     # Compat multi-versions Ultralytics (noms de colonnes)
     candidates = {
@@ -71,6 +84,9 @@ def main():
     ap.add_argument("--lr0", type=float, default=0.005)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
+    # optimizer=auto (défaut Ultralytics) IGNORE lr0 et choisit lui-même AdamW(lr=0.002) :
+    # on fixe l'optimiseur pour que la variation de lr0 dans la grille soit réelle.
+    ap.add_argument("--optimizer", default="SGD")
     ap.add_argument("--exp-name", default="cv_yolo_tiny")
     args = ap.parse_args()
 
@@ -81,7 +97,8 @@ def main():
     with mlflow.start_run(run_name=run_name):
         mlflow.log_params({
             "model": args.model, "epochs": args.epochs, "imgsz": args.imgsz,
-            "lr0": args.lr0, "batch": args.batch, "seed": args.seed, "data": args.data
+            "lr0": args.lr0, "batch": args.batch, "seed": args.seed, "data": args.data,
+            "optimizer": args.optimizer,
         })
         mlflow.set_tags({"task": "object-detection", "dataset": "tiny_coco_person"})
 
@@ -91,16 +108,19 @@ def main():
             epochs=args.epochs,
             imgsz=args.imgsz,
             lr0=args.lr0,
+            optimizer=args.optimizer,
             batch=args.batch,
             seed=args.seed,
             project="runs",
             name=run_name,
+            exist_ok=True,
             verbose=False
         )
 
-        run_dir = Path("runs/detect") / run_name
-        if not run_dir.exists():
-            run_dir = latest_run_dir()
+        # Dossier réel des résultats : il dépend de la version d'Ultralytics
+        # (ex. runs/detect/runs/<run_name>), on le demande donc au trainer.
+        run_dir = Path(model.trainer.save_dir) if getattr(model, "trainer", None) else latest_run_dir()
+        mlflow.log_param("yolo_run_dir", str(run_dir))
         if run_dir:
             log_yolo_metrics(run_dir)
             log_yolo_artifacts(run_dir)
